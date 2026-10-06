@@ -273,7 +273,7 @@
 </div>
 
 <footer>
-  매칭 기준: [주문번호] 컬럼 | 운송장번호는 정수로 변환하여 입력됩니다.
+  매칭 기준: 주문번호 컬럼 | 운송장번호/송장번호를 자동으로 인식합니다.
 </footer>
 
 <script>
@@ -361,17 +361,32 @@
       const orderWb = XLSX.read(orderBuf, { type: 'array', cellText: false, cellDates: true });
       const logWb   = XLSX.read(logBuf,   { type: 'array', cellText: false, cellDates: true });
 
-      // ── 물류 파일: [주문번호] → [운송장번호] 맵 구축 ──
-      const logSheet = logWb.Sheets[logWb.SheetNames[0]];
-      const logData  = XLSX.utils.sheet_to_json(logSheet, { defval: null });
+      // ── 물류 파일: 주문번호 → 송장번호 맵 구축 ──
 
+      const logSheet = logWb.Sheets[logWb.SheetNames[0]];
+      const logData = XLSX.utils.sheet_to_json(logSheet, { defval: null });
+      
       const waybillMap = {};
+      
       logData.forEach(row => {
-        const orderNo = normalizeKey(row['[주문번호]']);
-        const waybill = waybillToString(row['[운송장번호]']);
+      
+        // 구양식 / 신양식 모두 대응
+        const orderNo = normalizeKey(
+          row['[주문번호]'] ??
+          row['주문번호']
+        );
+      
+        const waybill = waybillToString(
+          row['[운송장번호]'] ??
+          row['운송장번호'] ??
+          row['[송장번호]'] ??
+          row['송장번호']
+        );
+      
         if (orderNo && orderNo !== 'nan' && waybill) {
           waybillMap[orderNo] = waybill;
         }
+      
       });
 
       // ── 우주스토어 파일 처리 ──
